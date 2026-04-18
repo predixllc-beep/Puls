@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  # Main App (Next.js - Frontend & Backend combined in AI Gateway architecture)
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - ONYX_URL=http://onyx-core:3003
+      - OPENCLAW_URL=http://openclaw-runtime:3001/run
+      - OASIS_URL=http://oasis-sim:3002/simulate
+      - REDIS_URL=redis://redis:6379
+      - POSTGRES_URL=postgresql://user:pass@postgres:5432/db
+    depends_on:
+      - onyx-core
+      - openclaw-runtime
+      - oasis-sim
+      - redis
+      - postgres
+    restart: always
+
+  # Onyx Core Orchestrator (Python)
+  onyx-core:
+    build:
+      context: ./agents/onyx-core
+      dockerfile: Dockerfile
+    ports:
+      - "5000:3003"
+    environment:
+      - OPENCLAW_URL=http://openclaw-runtime:3001/run
+      - OASIS_URL=http://oasis-sim:3002/simulate
+    depends_on:
+      - openclaw-runtime
+      - oasis-sim
+    restart: always
+
+  # OpenClaw Execution Engine (Node)
+  openclaw-runtime:
+    build:
+      context: ./agents/openclaw-runtime
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    restart: always
+
+  # Oasis Simulation (Node)
+  oasis-sim:
+    build:
+      context: ./agents/oasis-sim
+      dockerfile: Dockerfile
+    ports:
+      - "3002:3002"
+    restart: always
+
+  # Redis (Caching Layer)
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    restart: always
+
+  # Postgres (Database)
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=pass
+      - POSTGRES_DB=db
+    ports:
+      - "5432:5432"
+    restart: always

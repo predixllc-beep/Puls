@@ -1,0 +1,134 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulsesocial-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+      - name: frontend
+        image: pulsesocial-frontend:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: ONYX_URL
+          value: "http://onyx-service:3003"
+        - name: OPENCLAW_URL
+          value: "http://openclaw-service:3001/run"
+        - name: OASIS_URL
+          value: "http://oasis-service:3002/simulate"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: onyx-core
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: onyx
+  template:
+    metadata:
+      labels:
+        app: onyx
+    spec:
+      containers:
+      - name: onyx
+        image: pulsesocial-onyx:latest
+        ports:
+        - containerPort: 3003
+        env:
+        - name: OPENCLAW_URL
+          value: "http://openclaw-service:3001/run"
+        - name: OASIS_URL
+          value: "http://oasis-service:3002/simulate"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "300m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openclaw-runtime
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openclaw
+  template:
+    metadata:
+      labels:
+        app: openclaw
+    spec:
+      containers:
+      - name: openclaw
+        image: pulsesocial-openclaw:latest
+        ports:
+        - containerPort: 3001
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oasis-sim
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: oasis
+  template:
+    metadata:
+      labels:
+        app: oasis
+    spec:
+      containers:
+      - name: oasis
+        image: pulsesocial-oasis:latest
+        ports:
+        - containerPort: 3002
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+---
+# Postgres & Redis deployments can be added via helm charts in real prod, but here are fallbacks
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+      - name: redis
+        image: redis:alpine
+        ports:
+        - containerPort: 6379
